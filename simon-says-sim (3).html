@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simon Says — Mario Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* ── Palette — Mario pastel sweet ──
+   bg:       #5c94fc  (sky blue)
+   cloud:    #fff     
+   ground:   #e07038  (brick orange)
+   grass:    #52a830  (green)
+   card:     #fef9f0  (warm cream)
+   border:   #c8a060  (warm tan)
+   mario-r:  #e84040  (mario red)
+   luigi-g:  #48b840  (luigi green)
+   coin:     #f8c030  (coin yellow)
+   sky2:     #9bb8f8  (light sky)
+   text:     #3c2818  (dark brown)
+   muted:    #8a7060  (warm grey)
+*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #5c94fc;
+  font-family: 'Press Start 2P', monospace;
+  display: flex; justify-content: center;
+  padding: 0 0 48px; min-height: 100vh;
+}
+.app { width: 600px; }
+
+/* ── Sky + clouds header ── */
+.sky {
+  background: #5c94fc;
+  padding: 20px 0 0;
+  text-align: center;
+  position: relative;
+}
+.cloud {
+  position: absolute;
+  background: #fff;
+  border-radius: 50px;
+  z-index: 0;
+}
+.cloud::before, .cloud::after {
+  content: ''; position: absolute;
+  background: #fff; border-radius: 50%;
+}
+.c1 { width:70px;height:22px;top:18px;left:30px; }
+.c1::before { width:30px;height:30px;top:-16px;left:8px; }
+.c1::after  { width:22px;height:22px;top:-10px;left:28px; }
+.c2 { width:55px;height:18px;top:10px;right:50px; }
+.c2::before { width:24px;height:24px;top:-14px;left:6px; }
+.c2::after  { width:18px;height:18px;top:-8px;left:22px; }
+.c3 { width:45px;height:16px;top:30px;left:160px; }
+.c3::before { width:20px;height:20px;top:-12px;left:5px; }
+.c3::after  { width:16px;height:16px;top:-7px;left:18px; }
+
+.hdr-title {
+  font-size: 12px; color: #fff;
+  letter-spacing: 2px; margin-bottom: 4px;
+  text-shadow: 3px 3px #c84020, -1px -1px #e86030;
+  position: relative; z-index:1;
+}
+.hdr-sub { font-size: 6px; color: #3c2818; letter-spacing: 1px; margin-bottom: 14px; text-shadow: 1px 1px #fff8; position: relative; z-index: 1; }
+
+/* ── Ground strip ── */
+.ground {
+  background: #e07038;
+  height: 12px;
+  border-top: 3px solid #c85820;
+  margin-bottom: 0;
+}
+.grass-strip {
+  background: #52a830;
+  height: 10px;
+  border-top: 3px solid #3c8020;
+  margin-bottom: 12px;
+}
+
+/* ── Card — cream brick style ── */
+.card {
+  background: #fef9f0;
+  border: 3px solid #c8a060;
+  border-radius: 4px;
+  padding: 12px 14px;
+  margin: 0 12px 10px;
+  box-shadow: 3px 3px 0 #c8a060;
+}
+.card-title {
+  font-size: 6px; color: #8a7060;
+  letter-spacing: 1px;
+  border-bottom: 2px dashed #e8d0a0;
+  padding-bottom: 6px; margin-bottom: 10px;
+}
+
+/* ── LCD — classic green phosphor ── */
+.lcd {
+  background: #183018;
+  border: 3px solid #3c6030;
+  border-radius: 3px;
+  padding: 7px 10px;
+  font-size: 7px; color: #70e870;
+  line-height: 2; min-height: 38px;
+  text-shadow: 0 0 4px #40c840;
+  letter-spacing: 0.5px;
+}
+
+/* ── Mode pills — question block style ── */
+.mode-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.mpill {
+  font-family: 'Press Start 2P', monospace; font-size: 6px;
+  padding: 7px 10px;
+  border: 3px solid #c8a060; color: #8a7060;
+  background: #fef0d0;
+  border-radius: 3px;
+  cursor: pointer; transition: all .1s;
+  box-shadow: 2px 2px 0 #c8a060;
+}
+.mpill.sel {
+  border-color: #e84040; color: #fff;
+  background: #e84040;
+  box-shadow: 2px 2px 0 #a82020;
+}
+.mpill:hover:not(.sel) { background: #fce8b0; border-color: #e0a040; }
+
+/* ── Two-col ── */
+.two-col { display: grid; grid-template-columns: 220px 1fr; gap: 10px; margin: 0 12px 10px; }
+.two-col .card { margin: 0; }
+
+/* ── MCU chip ── */
+.mcu-outer { display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; }
+.mcu-chip {
+  width: 72px; height: 72px;
+  background: #3c2818; border: 3px solid #786050;
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; margin-bottom: 6px;
+  box-shadow: 3px 3px 0 #1e1008;
+}
+.mcu-chip::before {
+  content: ''; position: absolute;
+  top: -5px; left: 50%; transform: translateX(-50%);
+  width: 20px; height: 7px;
+  background: #786050; border-radius: 3px 3px 0 0;
+}
+.mcu-label { font-size: 5px; color: #f8d880; text-align: center; line-height: 2; }
+.mcu-state { font-size: 4px; color: #f8c030; margin-top: 2px; display: block; }
+
+.pins { display: flex; gap: 4px; }
+.pin {
+  padding: 3px 5px; border: 2px solid #c8a060;
+  font-size: 4px; color: #8a7060; background: #fef0d0;
+  border-radius: 2px; transition: all .15s;
+}
+.pin.hi { border-color: #f8c030; color: #e08000; background: #fff8d0; }
+
+/* ── FSM — pipe style ── */
+.fsm { display: flex; flex-direction: column; gap: 2px; }
+.st {
+  padding: 5px 6px; border: 2px solid #e8d0a0;
+  border-radius: 3px;
+  font-size: 5px; text-align: center; color: #b0906060;
+  background: #fef6e4;
+  transition: all .2s;
+}
+.st.active {
+  border-color: #e84040; color: #e84040;
+  background: #fff0f0;
+  box-shadow: 2px 2px 0 #e84040;
+}
+.st.done { border-color: #48b840; color: #48b840; background: #f0fff0; }
+.arr { text-align: center; font-size: 6px; color: #e8d0a0; line-height: 1.2; transition: color .2s; }
+.arr.lit { color: #f8c030; }
+
+/* ── Peripheral labels ── */
+.peri-lbl { font-size: 5px; color: #8a7060; margin-bottom: 5px; margin-top: 8px; }
+.peri-lbl:first-child { margin-top: 0; }
+
+/* ── LEDs — Mario mushroom colors ── */
+.led-row { display: flex; justify-content: space-around; }
+.lw { text-align: center; }
+.led {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid; opacity: .3; margin: 0 auto 3px;
+  transition: opacity .1s, box-shadow .1s;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.2);
+}
+.led.on { opacity: 1; }
+/* RED — Mario red */
+.led.r  { background: #f04848; border-color: #a82020; }
+.led.r.on  { box-shadow: 0 0 16px #f0484888, inset 0 -3px 0 rgba(0,0,0,.2); }
+/* GREEN — Luigi green */
+.led.g  { background: #48c848; border-color: #209020; }
+.led.g.on  { box-shadow: 0 0 16px #48c84888, inset 0 -3px 0 rgba(0,0,0,.2); }
+/* YELLOW — coin gold */
+.led.y  { background: #f8c030; border-color: #c09000; }
+.led.y.on  { box-shadow: 0 0 16px #f8c03088, inset 0 -3px 0 rgba(0,0,0,.2); }
+/* WHITE — ice flower */
+.led.w  { background: #d8f0f8; border-color: #80b8d0; }
+.led.w.on  { box-shadow: 0 0 16px #d8f0f888, inset 0 -3px 0 rgba(0,0,0,.2); }
+.llbl { font-size: 4px; color: #8a7060; }
+
+/* ── HW Buttons — big round Mario buttons ── */
+.btn-row { display: flex; justify-content: space-around; }
+.hwb {
+  width: 32px; height: 32px; border-radius: 50%;
+  font-family: 'Press Start 2P', monospace; font-size: 5px;
+  color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .08s;
+  border: none; outline: none;
+}
+.hwb:active, .hwb.pressed { transform: scale(.84) translateY(2px); }
+.hwb.rb { background: #f04848; box-shadow: 0 4px 0 #a82020; }
+.hwb.gb { background: #48c848; box-shadow: 0 4px 0 #209020; }
+.hwb.yb { background: #f8c030; box-shadow: 0 4px 0 #c09000; color: #3c2818; }
+.hwb.wb { background: #d8f0f8; box-shadow: 0 4px 0 #80b8d0; color: #3c2818; }
+.hwb:active { box-shadow: none; }
+
+/* ── EEPROM — question block style ── */
+.ee-row { display: flex; gap: 4px; }
+.ee {
+  flex: 1; height: 18px;
+  background: #f8c030; border: 2px solid #c09000;
+  border-radius: 3px;
+  font-size: 4px; color: #3c2818;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .3s;
+  box-shadow: 0 2px 0 #c09000;
+}
+.ee.w { background: #fff8d0; border-color: #e84040; color: #e84040; box-shadow: 0 2px 0 #e84040; }
+
+/* ── Timer ── */
+.timer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.sect-lbl { font-size: 5px; color: #8a7060; margin-bottom: 4px; }
+.tbar-bg { background: #e8d8c0; border: 2px solid #c8a060; border-radius: 2px; height: 10px; overflow: hidden; margin-bottom: 3px; }
+.tbar { height: 100%; background: #48b840; width: 0%; transition: width .04s linear; border-radius: 2px; }
+.isr-lbl { font-size: 5px; color: #48b840; opacity: 0; text-align: center; transition: opacity .1s; margin-bottom: 3px; }
+.isr-lbl.show { opacity: 1; }
+.dlbl { font-size: 5px; color: #8a7060; }
+
+.rng-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.rng-bg { flex: 1; height: 8px; background: #e8d8c0; border: 2px solid #c8a060; border-radius: 2px; overflow: hidden; }
+.rng-fill { height: 100%; background: #f8c030; width: 0%; transition: width .4s; }
+.rng-v { font-size: 5px; color: #c09000; min-width: 26px; text-align: right; }
+
+.seq-row { display: flex; gap: 3px; flex-wrap: wrap; min-height: 15px; }
+.sdot {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid #e8d0a0; opacity: .2;
+  transition: opacity .2s;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.15);
+}
+.sdot.show { opacity: 1; }
+
+/* ── Seed bar ── */
+.seed-bar-wrap { margin: 4px 0; }
+.seed-bar-bg { background: #e8d8c0; border: 2px solid #c8a060; border-radius: 2px; height: 8px; overflow: hidden; }
+.seed-bar-fill { height: 100%; background: #9870e0; width: 0%; transition: width .05s linear; }
+.seed-lbl { font-size: 5px; color: #8a7060; margin-top: 2px; }
+
+/* ── Versus scoreboard ── */
+.vs-board { display: none; gap: 8px; margin: 0 12px 10px; }
+.vs-board.show { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.vs-p {
+  padding: 8px; border: 3px solid #c8a060;
+  border-radius: 4px; text-align: center;
+  background: #fef9f0;
+  box-shadow: 3px 3px 0 #c8a060;
+  transition: all .2s;
+}
+.vs-p.active { border-color: #e84040; box-shadow: 3px 3px 0 #e84040; background: #fff0f0; }
+.vs-p .p-name  { font-size: 6px; color: #8a7060; margin-bottom: 5px; }
+.vs-p .p-score { font-size: 14px; color: #e84040; }
+.vs-p .p-tag   { font-size: 5px; color: #c8a060; margin-top: 3px; min-height: 10px; }
+.vs-sep { font-size: 9px; color: #c8a060; text-align: center; }
+
+/* ── Step hint — coin banner ── */
+.step-hint-wrap {
+  margin: 0 12px 8px;
+  background: #f8c030;
+  border: 3px solid #c09000;
+  border-radius: 4px;
+  padding: 6px 10px;
+  box-shadow: 3px 3px 0 #c09000;
+  text-align: center;
+}
+.step-hint {
+  font-size: 6px; color: #3c2818;
+  min-height: 14px; letter-spacing: 0.5px;
+  display: block;
+}
+
+/* ── Speed + Controls ── */
+.speed-section { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 10px; }
+.speed-section label { font-size: 6px; color: #8a7060; }
+.spd-track { display: flex; gap: 4px; }
+.spd-btn {
+  font-family: 'Press Start 2P', monospace; font-size: 6px;
+  padding: 6px 10px; border: 3px solid #c8a060;
+  border-radius: 3px;
+  color: #8a7060; background: #fef0d0;
+  cursor: pointer; transition: all .1s;
+  box-shadow: 2px 2px 0 #c8a060;
+}
+.spd-btn.sel { border-color: #48b840; color: #fff; background: #48b840; box-shadow: 2px 2px 0 #209020; }
+.spd-btn:hover:not(.sel) { background: #fce8b0; }
+
+.ctrl-row { display: flex; gap: 10px; justify-content: center; }
+.cbtn {
+  font-family: 'Press Start 2P', monospace; font-size: 7px;
+  padding: 10px 20px;
+  border: none; border-radius: 4px;
+  cursor: pointer; transition: transform .08s;
+  color: #fff;
+}
+.cbtn:active { transform: translateY(3px); }
+.cbtn.g { background: #48b840; box-shadow: 0 5px 0 #209020; }
+.cbtn.g:hover { background: #5cd050; }
+.cbtn.p { background: #e84040; box-shadow: 0 5px 0 #a82020; }
+.cbtn.p:hover { background: #f05050; }
+.cbtn:disabled { opacity: .4; cursor: not-allowed; }
+.cbtn:active { box-shadow: none; }
+
+/* ── Log ── */
+.logbox {
+  background: #1a1008; border: 3px solid #3c2818;
+  border-radius: 3px;
+  margin: 0 12px;
+  padding: 7px 10px; font-size: 5px; color: #786050;
+  line-height: 2.2; height: 72px; overflow-y: auto;
+}
+.logbox .ok   { color: #48c848; }
+.logbox .warn { color: #f8c030; }
+.logbox .err  { color: #f04848; }
+.logbox .info { color: #9870e0; }
+
+/* ── Mario sprite header ── */
+.mario-row {
+  display: flex; justify-content: center; align-items: flex-end;
+  gap: 16px; padding: 0 20px 4px; position: relative; z-index:1;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sky header -->
+  <div class="sky">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+
+    <div class="hdr-title">SIMON SAYS</div>
+    <div class="hdr-sub">ATmega328P &bull; EEPROM &bull; TIMER1 ISR &bull; 4-BIT LCD</div>
+
+    <!-- Mario pixel sprites (SVG) -->
+    <div class="mario-row">
+      <!-- Mario -->
+      <svg width="52" height="56" viewBox="0 0 13 14">
+        <!-- hat -->
+        <rect x="3" y="0" width="7" height="1" fill="#e84040"/>
+        <rect x="2" y="1" width="9" height="1" fill="#e84040"/>
+        <!-- hair/face -->
+        <rect x="2" y="2" width="4" height="1" fill="#c87840"/>
+        <rect x="1" y="3" width="9" height="3" fill="#f8c098"/>
+        <!-- eyes mustache -->
+        <rect x="3" y="4" width="2" height="1" fill="#3c2818"/>
+        <rect x="8" y="4" width="2" height="1" fill="#3c2818"/>
+        <rect x="2" y="6" width="9" height="1" fill="#c87840"/>
+        <!-- body -->
+        <rect x="2" y="7" width="9" height="3" fill="#e84040"/>
+        <rect x="3" y="8" width="2" height="2" fill="#f8c030"/>
+        <rect x="7" y="8" width="2" height="2" fill="#f8c030"/>
+        <!-- overalls -->
+        <rect x="1" y="10" width="11" height="2" fill="#4848e8"/>
+        <!-- legs -->
+        <rect x="1" y="12" width="4" height="1" fill="#e84040"/>
+        <rect x="7" y="12" width="4" height="1" fill="#e84040"/>
+        <!-- shoes -->
+        <rect x="0" y="13" width="5" height="1" fill="#3c2818"/>
+        <rect x="7" y="13" width="5" height="1" fill="#3c2818"/>
+      </svg>
+
+      <!-- Question block -->
+      <svg width="40" height="40" viewBox="0 0 10 10">
+        <rect x="0" y="0" width="10" height="10" fill="#f8c030"/>
+        <rect x="0" y="0" width="10" height="1" fill="#fff8"/>
+        <rect x="0" y="0" width="1" height="10" fill="#fff8"/>
+        <rect x="0" y="9" width="10" height="1" fill="#00000030"/>
+        <rect x="9" y="0" width="1" height="10" fill="#00000030"/>
+        <rect x="3" y="2" width="4" height="1" fill="#c09000"/>
+        <rect x="2" y="3" width="2" height="1" fill="#c09000"/>
+        <rect x="6" y="3" width="2" height="2" fill="#c09000"/>
+        <rect x="4" y="4" width="2" height="1" fill="#c09000"/>
+        <rect x="4" y="6" width="2" height="1" fill="#c09000"/>
+      </svg>
+
+      <!-- Luigi -->
+      <svg width="52" height="56" viewBox="0 0 13 14">
+        <rect x="3" y="0" width="7" height="1" fill="#48b840"/>
+        <rect x="2" y="1" width="9" height="1" fill="#48b840"/>
+        <rect x="2" y="2" width="4" height="1" fill="#c87840"/>
+        <rect x="1" y="3" width="9" height="3" fill="#f8c098"/>
+        <rect x="3" y="4" width="2" height="1" fill="#3c2818"/>
+        <rect x="8" y="4" width="2" height="1" fill="#3c2818"/>
+        <rect x="2" y="6" width="9" height="1" fill="#c87840"/>
+        <rect x="2" y="7" width="9" height="3" fill="#48b840"/>
+        <rect x="3" y="8" width="2" height="2" fill="#f8c030"/>
+        <rect x="7" y="8" width="2" height="2" fill="#f8c030"/>
+        <rect x="1" y="10" width="11" height="2" fill="#4848e8"/>
+        <rect x="1" y="12" width="4" height="1" fill="#48b840"/>
+        <rect x="7" y="12" width="4" height="1" fill="#48b840"/>
+        <rect x="0" y="13" width="5" height="1" fill="#3c2818"/>
+        <rect x="7" y="13" width="5" height="1" fill="#3c2818"/>
+      </svg>
+
+      <!-- Coin -->
+      <svg width="32" height="40" viewBox="0 0 8 10">
+        <ellipse cx="4" cy="5" rx="3.5" ry="4.5" fill="#f8c030"/>
+        <ellipse cx="4" cy="5" rx="2.5" ry="3.5" fill="#fae060"/>
+        <rect x="3" y="2" width="2" height="6" fill="#f8c030"/>
+        <ellipse cx="4" cy="5" rx="1" ry="2" fill="#fae060"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="ground"></div>
+  <div class="grass-strip"></div>
+
+  <!-- LCD top — select_mode() output -->
+  <div class="card">
+    <div class="card-title">select_mode() — LCD</div>
+    <div class="lcd" id="lcd-top">R:Norm G:Speed<br>Y:Versus W:Rev</div>
+  </div>
+
+  <!-- Versus scoreboard -->
+  <div class="vs-board" id="vs-board">
+    <div class="vs-p active" id="vs-p1">
+      <div class="p-name">MARIO</div>
+      <div class="p-score" id="vs-s1">0</div>
+      <div class="p-tag">sequencePlayer1[]</div>
+    </div>
+    <div class="vs-sep">VS</div>
+    <div class="vs-p" id="vs-p2">
+      <div class="p-name">LUIGI</div>
+      <div class="p-score" id="vs-s2">0</div>
+      <div class="p-tag">sequencePlayer2[]</div>
+    </div>
+  </div>
+
+  <!-- MCU + Peripherals -->
+  <div class="two-col">
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div class="card-title">ATmega328P + State Machine</div>
+      <div class="mcu-outer">
+        <div class="mcu-chip">
+          <div class="mcu-label">ATmega<br>328P<br><span id="cpu-state" class="mcu-state">IDLE</span></div>
+        </div>
+        <div class="pins">
+          <div class="pin" id="pin-led">LED</div>
+          <div class="pin" id="pin-btn">BTN</div>
+          <div class="pin" id="pin-buz">BUZ</div>
+          <div class="pin" id="pin-lcd">LCD</div>
+        </div>
+      </div>
+      <div class="fsm">
+        <div class="st active" id="st0">select_mode()</div>
+        <div class="arr" id="ar0">▼</div>
+        <div class="st" id="st1">generate_sequence()</div>
+        <div class="arr" id="ar1">▼</div>
+        <div class="st" id="st2">play_led() × n</div>
+        <div class="arr" id="ar2">▼</div>
+        <div class="st" id="st3">read_button()</div>
+        <div class="arr" id="ar3">▼</div>
+        <div class="st" id="st4">check expected</div>
+        <div class="arr" id="ar4">▼</div>
+        <div class="st" id="st5">win / lose effect</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Peripherals</div>
+      <div class="peri-lbl">LED_PORT (PORTD) — PD0..PD3</div>
+      <div class="led-row" style="margin-bottom:8px;">
+        <div class="lw"><div class="led r" id="led0"></div><div class="llbl">RED</div></div>
+        <div class="lw"><div class="led g" id="led1"></div><div class="llbl">GREEN</div></div>
+        <div class="lw"><div class="led y" id="led2"></div><div class="llbl">YLW</div></div>
+        <div class="lw"><div class="led w" id="led3"></div><div class="llbl">WHT</div></div>
+      </div>
+      <div class="peri-lbl">BTN_PIN (PIND) — PD4..PD7 pull-up</div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="hwb rb" id="btn0" onmousedown="startHold(0)" onmouseup="endHold(0)" ontouchstart="startHold(0)" ontouchend="endHold(0)">R</button>
+        <button class="hwb gb" id="btn1" onmousedown="startHold(1)" onmouseup="endHold(1)" ontouchstart="startHold(1)" ontouchend="endHold(1)">G</button>
+        <button class="hwb yb" id="btn2" onmousedown="startHold(2)" onmouseup="endHold(2)" ontouchstart="startHold(2)" ontouchend="endHold(2)">Y</button>
+        <button class="hwb wb" id="btn3" onmousedown="startHold(3)" onmouseup="endHold(3)" ontouchstart="startHold(3)" ontouchend="endHold(3)">W</button>
+      </div>
+      <div class="peri-lbl">LCD — 4-bit mode (PORTC + PB1/PB2)</div>
+      <div class="lcd" id="lcd-main" style="margin-bottom:10px;">Press any button<br>Hold 3s=Reset</div>
+      <div class="peri-lbl">EEPROM — high score (addr 0/1/2)</div>
+      <div class="ee-row">
+        <div class="ee" id="ee0">N:0</div>
+        <div class="ee" id="ee1">S:0</div>
+        <div class="ee" id="ee2">R:0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timer + ISR -->
+  <div class="card">
+    <div class="card-title">timer1_delay_ms() + ISR + read_seed_from_timing()</div>
+    <div class="timer-grid">
+      <div>
+        <div class="sect-lbl">OCR1A countdown (CTC, /64)</div>
+        <div class="tbar-bg"><div class="tbar" id="tbar"></div></div>
+        <div class="isr-lbl" id="isr-lbl">ISR(TIMER1_COMPA_vect) fired!</div>
+        <div class="dlbl">delay_time: <span id="dval" style="color:#c09000;">500ms</span></div>
+      </div>
+      <div>
+        <div class="sect-lbl">read_seed_from_timing()</div>
+        <div class="seed-bar-wrap">
+          <div class="seed-bar-bg"><div class="seed-bar-fill" id="seed-bar"></div></div>
+          <div class="seed-lbl">count: <span id="seed-count">0</span> + ADC = <span id="rng-val">—</span></div>
+        </div>
+        <div class="sect-lbl" id="seq-lbl" style="margin-top:6px;">currentSequence[]:</div>
+        <div class="seq-row" id="seq-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hint banner -->
+  <div class="step-hint-wrap">
+    <span class="step-hint" id="step-hint">— กด START แล้วเลือก mode ด้วยปุ่ม R/G/Y/W —</span>
+  </div>
+
+  <!-- Speed + Controls -->
+  <div class="card">
+    <div class="card-title">Simulation Speed</div>
+    <div class="speed-section">
+      <label>SPEED</label>
+      <div class="spd-track">
+        <button class="spd-btn" data-spd="0">SLOW</button>
+        <button class="spd-btn sel" data-spd="1">NORMAL</button>
+        <button class="spd-btn" data-spd="2">FAST</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <button class="cbtn g" id="btn-start" onclick="startSim()">▶ START</button>
+      <button class="cbtn p" onclick="resetSim()">■ RESET</button>
+    </div>
+  </div>
+
+  <div class="logbox" id="logbox"></div>
+</div>
+
+<script>
+/* ── Audio ── */
+let actx=null;
+function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+function tone(freq,ms,type='square',vol=0.12){
+  return new Promise(res=>{
+    try{
+      const ctx=ac(),o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.type=type;o.frequency.value=freq;
+      g.gain.setValueAtTime(0,ctx.currentTime);
+      g.gain.linearRampToValueAtTime(vol,ctx.currentTime+0.01);
+      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+ms/1000);
+      o.start();o.stop(ctx.currentTime+ms/1000+0.03);
+      o.onended=res;
+    }catch(e){res();}
+  });
+}
+function play_buzzer(){return tone(440,100,'square',0.13);}
+const LED_FREQ=[196,261.6,329.6,440];
+async function play_led_sound(idx,ms){tone(LED_FREQ[idx],ms*0.8,'square',0.13);}
+async function playWin(){
+  const pat=[0,1,2,3,3,2,1,0];
+  for(let r=0;r<3;r++) for(const i of pat){
+    tone(LED_FREQ[i],130,'square',0.12);
+    flashLedRaw(i,130);
+    await sleep(150);
+  }
+}
+async function playLose(){
+  for(let i=0;i<5;i++){
+    [0,1,2,3].forEach(x=>document.getElementById('led'+x).classList.add('on'));
+    pin('pin-buz');tone(120,280,'sawtooth',0.13);
+    await sleep(300);
+    [0,1,2,3].forEach(x=>document.getElementById('led'+x).classList.remove('on'));
+    await sleep(300);
+  }
+}
+
+const LED_NAMES=['RED','GREEN','YELLOW','WHITE'];
+const LED_COLS=['#f04848','#48c848','#f8c030','#d8f0f8'];
+const LIDS=['led0','led1','led2','led3'];
+const MAX_SEQ_LEN=10;
+const SPD_MUL=[0.45,1,2.2];
+
+let G={
+  run:false,seqP1:[],seqP2:[],currentLength:1,
+  scorePlayer1:0,scorePlayer2:0,highScore:0,gameMode:0,
+  delay_time:500,currentPlayer:1,
+  hsNormal:0,hsSpeedup:0,hsReverse:0,
+  spd:1,waitInput:false,queue:[],phase:'idle'
+};
+let logs=[];
+
+function hint(m){document.getElementById('step-hint').textContent=m;}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms/SPD_MUL[G.spd]));}
+function sleepReal(ms){return new Promise(r=>setTimeout(r,ms));}
+function log(msg,t='ok'){
+  logs.unshift({msg,t});if(logs.length>24)logs.pop();
+  document.getElementById('logbox').innerHTML=logs.map(l=>`<div class="${l.t}">&gt; ${l.msg}</div>`).join('');
+}
+function lcd(a,b=''){document.getElementById('lcd-main').innerHTML=a+(b?'<br>'+b:'');pin('pin-lcd');}
+function lcdTop(a,b=''){document.getElementById('lcd-top').innerHTML=a+(b?'<br>'+b:'');}
+function setState(idx){
+  for(let i=0;i<6;i++)document.getElementById('st'+i).className='st'+(i<idx?' done':i===idx?' active':'');
+  for(let i=0;i<5;i++)document.getElementById('ar'+i).className='arr'+(i<idx?' lit':'');
+  const lb=['SELECT','GEN_SEQ','PLAY_LED','READ_BTN','CHECK','WIN/LOSE'];
+  document.getElementById('cpu-state').textContent=lb[idx]||'IDLE';
+}
+function pin(id){const el=document.getElementById(id);el.classList.add('hi');setTimeout(()=>el.classList.remove('hi'),220);}
+function led_index_to_pin(idx){return idx;}
+async function flashLedRaw(idx,ms){
+  const el=document.getElementById(LIDS[idx]);
+  el.classList.add('on');await sleep(ms);el.classList.remove('on');
+}
+async function play_led(idx){
+  const dm=G.delay_time,el=document.getElementById(LIDS[idx]);
+  el.classList.add('on');pin('pin-led');
+  play_led_sound(idx,dm);
+  await animTimer(dm);
+  el.classList.remove('on');
+  await sleep(dm/2);
+}
+function animTimer(ms){
+  return new Promise(res=>{
+    const bar=document.getElementById('tbar'),isr=document.getElementById('isr-lbl');
+    document.getElementById('dval').textContent=Math.round(ms)+'ms';
+    const dur=ms/SPD_MUL[G.spd],t0=Date.now();
+    function tick(){
+      const p=Math.min(100,(Date.now()-t0)/dur*100);
+      bar.style.width=p+'%';
+      if(p<100)requestAnimationFrame(tick);
+      else{isr.classList.add('show');setTimeout(()=>{isr.classList.remove('show');bar.style.width='0%';res();},180/SPD_MUL[G.spd]);}
+    }
+    tick();
+  });
+}
+function writeEE(addr,val){
+  const el=document.getElementById('ee'+addr);
+  el.textContent=['N','S','R'][addr]+':'+val;
+  el.classList.add('w');setTimeout(()=>el.classList.remove('w'),600);
+  pin('pin-lcd');log('eeprom_write('+addr+','+val+')','warn');
+}
+function generate_sequence(){return Array.from({length:MAX_SEQ_LEN},()=>Math.floor(Math.random()*4));}
+async function read_seed_from_timing(){
+  let count=0;
+  const bar=document.getElementById('seed-bar'),countEl=document.getElementById('seed-count');
+  hint('กดปุ่มใดก็ได้เพื่อ seed RNG (read_seed_from_timing)...');
+  G.waitInput=true;G.queue=[];
+  const iv=setInterval(()=>{count+=10;countEl.textContent=count;bar.style.width=Math.min(100,count/2000*100)+'%';},10/SPD_MUL[G.spd]);
+  while(G.queue.length===0&&G.run)await sleepReal(30);
+  clearInterval(iv);
+  const adc=Math.floor(Math.random()*1023),seed=count+adc;
+  document.getElementById('rng-val').textContent=seed;
+  bar.style.width='0%';G.waitInput=false;
+  log('read_seed_from_timing(): count='+count+' adc='+adc+' seed='+seed,'warn');
+  return seed;
+}
+function updateSeq(){
+  const seq=G.gameMode===2&&G.currentPlayer===2?G.seqP2:G.seqP1;
+  document.getElementById('seq-lbl').textContent=G.gameMode===2?'seq P'+G.currentPlayer+'[]:':'currentSequence[]:';
+  document.getElementById('seq-row').innerHTML=seq.map((c,i)=>
+    `<div class="sdot${i<G.currentLength?' show':''}" style="background:${LED_COLS[c]};border-color:${LED_COLS[c]}"></div>`
+  ).join('');
+}
+function updateVs(){
+  const show=G.gameMode===2;
+  document.getElementById('vs-board').className='vs-board'+(show?' show':'');
+  if(!show)return;
+  document.getElementById('vs-s1').textContent=G.scorePlayer1;
+  document.getElementById('vs-s2').textContent=G.scorePlayer2;
+  document.getElementById('vs-p1').className='vs-p'+(G.currentPlayer===1?' active':'');
+  document.getElementById('vs-p2').className='vs-p'+(G.currentPlayer===2?' active':'');
+}
+/* ── cursor blink ── */
+let cursorIv=null,cursorOn=true;
+function startCursor(){
+  stopCursor();cursorOn=true;
+  cursorIv=setInterval(()=>{
+    cursorOn=!cursorOn;
+    const el=document.getElementById('lcd-cursor');
+    if(el)el.style.opacity=cursorOn?'1':'0';
+  },530);
+}
+function stopCursor(){if(cursorIv){clearInterval(cursorIv);cursorIv=null;}}
+
+function lcdTopMode(mode){
+  // mirrors select_mode() LCD output in C code
+  const hs=[G.hsNormal,G.hsSpeedup,0,G.hsReverse][mode];
+  const line1=['Normal Mode','Speed Up Mode','Versus Mode','Reverse Mode'][mode];
+  const line2=mode===2?'':('High: '+hs);
+  document.getElementById('lcd-top').innerHTML=
+    line1+'<br>'+(line2||'&nbsp;')+
+    '<span id="lcd-cursor" style="display:inline-block;width:6px;height:.9em;background:#70e870;vertical-align:middle;margin-left:1px;"></span>';
+  startCursor();
+}
+
+document.querySelectorAll('.spd-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.spd-btn').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');G.spd=parseInt(b.dataset.spd);
+    log('speed: '+['SLOW','NORMAL','FAST'][G.spd],'info');
+  });
+});
+function pressBtn(i){
+  pin('pin-btn');
+  const b=document.getElementById('btn'+i);
+  b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),130);
+  play_buzzer();
+  // flash LED matching button — mirrors C: LED_PORT |= (1<<btn)
+  const ledEl=document.getElementById('led'+i);
+  ledEl.classList.add('on');setTimeout(()=>ledEl.classList.remove('on'),250);
+  if(G.waitInput){
+    G.queue.push(i);
+    log('read_button() → '+LED_NAMES[i]);
+  }
+}
+let holdTimer=null,holdCount=0;
+function startHold(i){
+  pressBtn(i);holdCount=0;
+  holdTimer=setInterval(()=>{
+    holdCount+=10;
+    if(holdCount>=3000&&G.run&&G.phase==='wait_start'&&G.gameMode!==2){
+      clearInterval(holdTimer);holdTimer=null;triggerReset();
+    }
+  },10);
+}
+function endHold(){if(holdTimer){clearInterval(holdTimer);holdTimer=null;}holdCount=0;}
+async function triggerReset(){
+  if(G.gameMode===0){G.hsNormal=0;writeEE(0,0);}
+  else if(G.gameMode===1){G.hsSpeedup=0;writeEE(1,0);}
+  else if(G.gameMode===3){G.hsReverse=0;writeEE(2,0);}
+  G.highScore=0;lcd('Highscore Reset!');hint('High score reset!');
+  log('Hold 3s → Highscore Reset!','warn');
+  for(let i=0;i<3;i++){
+    [0,1,2,3].forEach(x=>document.getElementById('led'+x).classList.add('on'));
+    play_buzzer();await sleep(200);
+    [0,1,2,3].forEach(x=>document.getElementById('led'+x).classList.remove('on'));
+    await sleep(200);
+  }
+  await sleep(2000);startGameLoop();
+}
+async function startSim(){
+  if(G.run)return;G.run=true;
+  document.getElementById('btn-start').disabled=true;
+  await runSelectMode();if(!G.run)return;await startGameLoop();
+}
+async function runSelectMode(){
+  setState(0); stopCursor();
+  // Show menu on both LCDs — mirrors lcd_print("R:Norm B:Speed") + lcd_goto(2) + lcd_print("Y:Versus W:Rev")
+  document.getElementById('lcd-top').innerHTML='R:Norm G:Speed<br>Y:Versus W:Rev';
+  lcd('R:Norm G:Speed','Y:Versus W:Rev');
+  hint('กดปุ่ม R / G / Y / W เพื่อเลือก mode');
+  log('select_mode() — waiting for button...','info');
+
+  // Wait for button press — mirrors while(1){ btn = read_button(); if(btn != 0xFF){...} }
+  G.waitInput=true; G.queue=[];
+  while(G.run){
+    if(G.queue.length>0){
+      const btn=G.queue.shift();
+      // mirrors: LED_PORT |= (1<<btn) — already done in pressBtn
+      // Set gameMode based on which button
+      G.gameMode=btn; // 0=RED=NORMAL 1=GREEN=SPEEDUP 2=YLW=VERSUS 3=WHT=REVERSE
+      G.highScore=[G.hsNormal,G.hsSpeedup,0,G.hsReverse][btn];
+
+      // mirrors LCD output per mode
+      const modeNames=['Normal Mode','Speed Up Mode','Versus Mode','Reverse Mode'];
+      if(btn===2){ // VERSUS — no high score
+        lcdTopMode(btn);
+        lcd('Versus Mode');
+      } else {
+        lcdTopMode(btn);
+        lcd(modeNames[btn],'High: '+G.highScore);
+      }
+      log('select_mode(): btn='+LED_NAMES[btn]+' → gameMode='+['NORMAL','SPEEDUP','VERSUS','REVERSE'][btn],'warn');
+      hint('Mode: '+modeNames[btn]+' — กด START เพื่อดำเนินต่อ');
+      updateVs();
+      break;
+    }
+    await sleepReal(30);
+  }
+  G.waitInput=false;
+
+  // mirrors: while(read_button() != 0xFF) — debounce wait
+  await sleep(800);
+}
+async function startGameLoop(){
+  G.delay_time=500;G.currentPlayer=1;G.scorePlayer1=0;G.scorePlayer2=0;G.currentLength=1;G.phase='wait_start';updateVs();
+  lcd('Press any button','Hold 3s=Reset');hint('กดปุ่มใดก็ได้เพื่อเริ่ม (กดค้าง 3s = reset คะแนน)');
+  const seed=await read_seed_from_timing();if(!G.run)return;
+  log('srand('+seed+')','warn');G.phase='game';
+  setState(1);hint('generate_sequence()...');
+  if(G.gameMode===2){
+    G.seqP1=generate_sequence();log('seqP1=['+G.seqP1.slice(0,5).map(x=>LED_NAMES[x]).join(',')+',...]');
+    const a2=Math.floor(Math.random()*1023);log('srand(adc='+a2+') for P2','warn');
+    G.seqP2=generate_sequence();log('seqP2=['+G.seqP2.slice(0,5).map(x=>LED_NAMES[x]).join(',')+',...]');
+  }else{G.seqP1=generate_sequence();G.seqP2=[];log('seqP1=['+G.seqP1.slice(0,5).map(x=>LED_NAMES[x]).join(',')+',...]');}
+  G.currentLength=1;updateSeq();await sleep(300);
+  while(G.run){
+    setState(2);
+    if(G.gameMode===2){lcd('Player '+G.currentPlayer,"'s Turn");hint('P'+G.currentPlayer+' — ดู pattern ('+G.currentLength+' steps)');log('Player '+G.currentPlayer+"'s Turn");}
+    else{lcd('Watch','the pattern');hint('Round '+G.currentLength+' — ดู pattern');log('--- Round '+G.currentLength+' ---');}
+    await sleep(1000);
+    const currentSeq=G.gameMode===2&&G.currentPlayer===2?G.seqP2:G.seqP1;
+    updateSeq();updateVs();
+    for(let i=0;i<G.currentLength;i++){
+      const lp=led_index_to_pin(currentSeq[i]);
+      log('play_led('+LED_NAMES[lp]+') delay='+G.delay_time+'ms');
+      await play_led(lp);
+    }
+    setState(3);
+    if(G.gameMode===3)lcd('Repeat Reverse!');else lcd('Repeat it!');
+    G.waitInput=true;G.queue=[];
+    hint('P'+G.currentPlayer+' — กดปุ่มให้ถูกลำดับ ('+G.currentLength+' ครั้ง)');
+    log('Waiting '+G.currentLength+' press(es)...');
+    let failed=false;
+    for(let i=0;i<G.currentLength&&!failed;i++){
+      hint('P'+G.currentPlayer+' กดครั้งที่ '+(i+1)+' / '+G.currentLength);
+      while(G.queue.length===0&&G.run)await sleepReal(30);if(!G.run)break;
+      const btn=G.queue.shift();
+      play_buzzer();
+      const elB=document.getElementById(LIDS[btn]);
+      elB.classList.add('on');pin('pin-led');play_led_sound(btn,150);await sleep(200);elB.classList.remove('on');
+      const expected=G.gameMode===3?led_index_to_pin(currentSeq[G.currentLength-1-i]):led_index_to_pin(currentSeq[i]);
+      setState(4);
+      if(btn!==expected){failed=true;log('btn='+LED_NAMES[btn]+' expected='+LED_NAMES[expected]+' → WRONG','err');}
+      else log('btn='+LED_NAMES[btn]+' ✓');
+    }
+    G.waitInput=false;
+    if(failed||!G.run){
+      setState(5);
+      if(G.gameMode===2){
+        lcd('Wrong!','P1:'+G.scorePlayer1+' P2:'+G.scorePlayer2);hint('Wrong!');
+        log('VERSUS WRONG — P1:'+G.scorePlayer1+' P2:'+G.scorePlayer2,'err');
+        await sleep(2000);
+        const w=G.scorePlayer1>G.scorePlayer2?'Player 1 Wins!':G.scorePlayer2>G.scorePlayer1?'Player 2 Wins!':'Tie!';
+        lcd(w);hint(w);log('=== '+w+' ===','err');
+      }else{
+        lcd('Game Over!','Score:'+G.scorePlayer1+' High:'+G.highScore);hint('Game Over! Score:'+G.scorePlayer1);
+        log('GAME OVER score='+G.scorePlayer1+' high='+G.highScore,'err');
+      }
+      play_buzzer();await playLose();await sleep(2000);if(G.run)await restartPrompt();return;
+    }
+    if(G.gameMode===2){
+      if(G.currentPlayer===1)G.scorePlayer1++;else G.scorePlayer2++;
+      G.currentPlayer=G.currentPlayer===1?2:1;log('score P1:'+G.scorePlayer1+' P2:'+G.scorePlayer2);
+    }else{
+      G.scorePlayer1++;
+      if(G.scorePlayer1>G.highScore){
+        G.highScore=G.scorePlayer1;
+        if(G.gameMode===0){G.hsNormal=G.highScore;writeEE(0,G.highScore);}
+        else if(G.gameMode===1){G.hsSpeedup=G.highScore;writeEE(1,G.highScore);}
+        else{G.hsReverse=G.highScore;writeEE(2,G.highScore);}
+      }
+      log('score='+G.scorePlayer1+' highScore='+G.highScore);
+    }
+    lcd('Correct!','Score: '+G.scorePlayer1);hint('Correct! Score: '+G.scorePlayer1);updateVs();
+    if(G.gameMode===1){G.delay_time=G.delay_time>100?G.delay_time-50:100;log('delay_time → '+G.delay_time+'ms','warn');}
+    if(G.gameMode!==2||G.currentPlayer===1)G.currentLength++;
+    if(G.currentLength>MAX_SEQ_LEN){
+      setState(5);play_buzzer();
+      if(G.gameMode===2){
+        const w=G.scorePlayer1>G.scorePlayer2?'Mario Wins!':G.scorePlayer2>G.scorePlayer1?'Luigi Wins!':'Tie!';
+        lcd('You Win!',w);hint('YOU WIN! '+w);log('=== YOU WIN! '+w+' ===');
+      }else{lcd('You Win!','Score:'+G.scorePlayer1+' High:'+G.highScore);hint('YOU WIN! All '+MAX_SEQ_LEN+' cleared!');log('=== YOU WIN! ===');}
+      await playWin();await sleep(2000);if(G.run)await restartPrompt();return;
+    }
+    await sleep(1000);
+  }
+}
+async function restartPrompt(){
+  // wait_for_any_button() — กดอะไรก็ได้ก่อน
+  G.phase='wait_start';
+  lcd('Press any button','Hold 3s=Reset');
+  hint('กดปุ่มใดก็ได้เพื่อเล่นใหม่');
+  G.waitInput=true; G.queue=[];
+  while(G.queue.length===0&&G.run) await sleepReal(30);
+  G.waitInput=false;
+  // goto start_game: → select_mode() ก่อนเสมอ
+  if(G.run){ await runSelectMode(); if(G.run) await startGameLoop(); }
+}
+function resetSim(){
+  G.run=false;G.waitInput=false;G.queue=[];G.phase='idle';
+  if(holdTimer){clearInterval(holdTimer);holdTimer=null;}
+  stopCursor();
+  setState(0);lcd('Press any button','Hold 3s=Reset');
+  document.getElementById('lcd-top').innerHTML='R:Norm G:Speed<br>Y:Versus W:Rev';
+  hint('— กด START แล้วเลือก mode ด้วยปุ่ม R/G/Y/W —');
+  document.getElementById('btn-start').disabled=false;
+  document.getElementById('tbar').style.width='0%';
+  document.getElementById('seed-bar').style.width='0%';
+  document.getElementById('seed-count').textContent='0';
+  document.getElementById('rng-val').textContent='—';
+  document.getElementById('seq-row').innerHTML='';
+  LIDS.forEach(id=>document.getElementById(id).classList.remove('on'));
+  updateVs();logs=[];document.getElementById('logbox').innerHTML='';
+  document.getElementById('ee0').textContent='N:'+G.hsNormal;
+  document.getElementById('ee1').textContent='S:'+G.hsSpeedup;
+  document.getElementById('ee2').textContent='R:'+G.hsReverse;
+  log('System reset. กด START เพื่อเริ่ม','warn');
+}
+resetSim();
+</script>
+</body>
+</html>
